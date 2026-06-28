@@ -1,0 +1,36 @@
+#!/usr/bin/bash
+# change to debian root
+DEBIAN_ROOT_DIR="/home/robert/debhome"
+
+cd "${DEBIAN_ROOT_DIR}" || exit 1
+
+ARCH=("amd64" "i386" "armhf" "arm64");
+for item in "${ARCH[@]}"; do
+	apt-ftparchive  --arch "${item}" packages pool > dists/home/main/binary-"${item}"/Packages
+	
+	# make compressed packages
+	# cd to directory
+	cd "${DEBIAN_ROOT_DIR}"/dists/home/main/binary-"${item}"/
+	# compress
+	gzip -f -k Packages
+	bzip2 -f -k Packages
+	# return to debian root
+	cd "${DEBIAN_ROOT_DIR}"
+	
+done;
+
+# make the Release file
+cd "${DEBIAN_ROOT_DIR}"/dists/home
+# remove the release if it exists
+test -f "Release" && rm -v "Release"
+
+apt-ftparchive -c=/usr/local/bin/apt-ftparchive-home.conf release . > Release
+
+# get the default key and sign the release file
+# the key is in /etc/apt/keyrings/debhomepubkey.gpg
+gpg --show-key "/etc/apt/keyrings/debhomepubkey.gpg" > "/tmp/keyoutput.txt" 2>&1
+cat "/tmp/keyoutput.txt" | sed -e '/^[ ]/!d' > "/tmp/key.txt"
+# remove the leading spaces on the key
+cat "/tmp/key.txt" | sed -e 's/^[ ]*//' > "/tmp/keyid.txt"
+KEYID=`cat /tmp/keyid.txt`
+echo "[${KEYID}]"
