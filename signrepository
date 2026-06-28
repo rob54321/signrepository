@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # change to debian root
-DEBIAN_ROOT_DIR="/home/robert/debhome"
+DEBIAN_ROOT_DIR="/opt/debhome"
 
 cd "${DEBIAN_ROOT_DIR}" || exit 1
 
@@ -33,4 +33,11 @@ cat "/tmp/keyoutput.txt" | sed -e '/^[ ]/!d' > "/tmp/key.txt"
 # remove the leading spaces on the key
 cat "/tmp/key.txt" | sed -e 's/^[ ]*//' > "/tmp/keyid.txt"
 KEYID=`cat /tmp/keyid.txt`
-echo "[${KEYID}]"
+echo "default key id: [${KEYID}]"
+
+# save the default key in debian_root/dists/home/currentkeyid.txt
+echo "${KEYID}" > "${DEBIAN_ROOT_DIR}/dists/home/currentkeyid.txt"
+
+# sign the repository now and generate the InRelease file
+gpg --verbose --batch --yes --pinentry-mode loopback --passphrase  'coahtr3552' --default-key "${KEYID}" --clear-sign -o InRelease Release
+gpg --verbose --batch --yes -abs --default-key "${KEYID}" -o Release.gpg Release
