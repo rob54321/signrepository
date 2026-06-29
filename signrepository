@@ -31,11 +31,12 @@ until test -d "${FULLPATH}"; do
 done;
 echo "repository found at ${ROOTDIR}"
 
-# chdir to root directory
-cd "${ROOTDIR}"
 
 ARCH=("amd64" "i386" "armhf" "arm64");
 for item in "${ARCH[@]}"; do
+	# chdir to root directory
+	cd "${ROOTDIR}"
+
 	# create Packages for arch
 	echo "Creating Packages file for ${item}"
 	apt-ftparchive  --arch "${item}" packages pool > "dists/home/main/binary-${item}/Packages"
@@ -46,8 +47,6 @@ for item in "${ARCH[@]}"; do
 	# compress
 	gzip -f -k Packages
 	bzip2 -f -k Packages
-	# return to debian root
-	cd "${ROOTDIR}"
 	
 done;
 
